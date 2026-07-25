@@ -30,13 +30,13 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _eval_persona(persona: object) -> EvalPersona:
+def _eval_persona(persona: object, rendered_context: str = "") -> EvalPersona:
     data = getattr(persona, "data", {}) or {}
     return EvalPersona(
         id=str(getattr(persona, "persona_id", None) or data.get("persona_id") or "persona"),
         name=str(getattr(persona, "display_name", None) or data.get("name") or "Persona"),
         summary=str(getattr(persona, "summary", None) or data.get("summary") or ""),
-        context=str(data.get("context") or getattr(persona, "summary", "") or ""),
+        context=str(data.get("context") or rendered_context or getattr(persona, "summary", "") or ""),
         source=str(data.get("source") or ""),
     )
 
@@ -144,7 +144,10 @@ class PersonaJsonSurvey(PersonaMixin, BaseAgent):
             task_path=self._survey_task_path,
             instrument_path=self._survey_instrument_path,
         )
-        persona = _eval_persona(self._persona)
+        persona = _eval_persona(
+            self._persona,
+            rendered_context=self._render_persona_system().strip(),
+        )
         created_at = _utc_now()
         trial_dir = self.logs_dir.parent
         event_writer = TrialEventWriter.for_trial_dir(trial_dir)
